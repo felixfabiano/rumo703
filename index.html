@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rumo ao 70.3 Floripa</title>
+<meta name="claude:search" content="Aplicativo de acompanhamento de um plano de treino de triathlon meio Ironman (70.3) em 45 semanas. Mostra a temporada em fases com o volume semanal por esporte contra a meta, indicadores de aderência, sequência e condicionamento, a semana com os treinos previstos e um formulário de registro, análises de ritmo, mix de esportes e um calendário de consistência, histórico filtrável e exportação em CSV, PDF, calendário e backup. Parece um painel de treinador ou um diário de treino esportivo.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+/* VOICE everyday, sport diary with coach precision
+   IDEA a race bib and course profile: the season is the course, today is your position on it
+   PICTURE deep-sea hero band with the 45-week season as stacked bars per sport over the target range
+   COLOUR deep sea ink band, white ground below, swim sea-blue, bike orange, run green, strength grey
+   TYPE Barlow Condensed 800 display + Barlow text
+   LAYOUT hero (title, bib figures, season) full bleed; sticky section nav; KPI tiles + risk; week beside log; analyses grid; history; export */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07131f);--ink:light-dark(#0a2540,#e8f1fa);--mute:light-dark(#566678,#9fb1c4);--line:light-dark(#dde4ec,#1d3349);--panel:light-dark(#f4f7fa,#0d1e30);--swim:light-dark(#0077b6,#4cb3ee);--bike:light-dark(#e85d04,#ff8a3d);--run:light-dark(#1a9b4b,#45cc78);--str:light-dark(#7a8696,#8d9aab);--oth:light-dark(#a3adb9,#5d6b7a);--sea:light-dark(#e3f2fb,#0b2a40);--red:light-dark(#d62839,#ff5c6c);--hero:#06203a;--hero2:#0b3a5e;--hink:#f2f8fd;--hmute:#a9c3da}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;margin:0;overflow-x:clip}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+.band{padding-block:clamp(22px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3,.big{font-family:"Barlow Condensed",sans-serif;letter-spacing:-.01em;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,5.2vw,56px);font-weight:800}
+h2{font-size:28px;font-weight:800;margin-bottom:6px}
+h3{font-size:21px;font-weight:800;margin-bottom:4px}
+.hero{background:linear-gradient(170deg,var(--hero) 0%,var(--hero2) 100%);color:var(--hink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.2rem)}
+.hero .sub{color:var(--hmute);margin:6px 0 0}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:18px}
+.bib{display:flex;gap:26px;flex-wrap:wrap}
+.bib div{text-align:right}
+.big{font-size:clamp(38px,5vw,58px);font-weight:800;white-space:nowrap}
+.hero .lab{color:var(--hmute)}
+.lab{color:var(--mute);font-size:14px}
+.fig{position:relative;height:300px;margin-top:18px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Barlow,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.hero svg text{fill:var(--hmute);stroke:var(--hero2)}
+.key{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--mute);margin-top:8px}
+.hero .key{color:var(--hmute)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.quote{margin:20px 0 0;padding-left:14px;border-left:3px solid #4cb3ee;max-width:760px}
+.quote p{margin:0;font-size:18px;font-style:italic}
+.quote cite{display:block;margin-top:4px;font-size:14px;color:var(--hmute);font-style:normal}
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding-block:0}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.tabs a{font:600 15px Barlow;color:var(--mute);text-decoration:none;padding:13px 12px;white-space:nowrap;border-bottom:3px solid transparent}
+nav.tabs a:hover,nav.tabs a.on{color:var(--ink);border-bottom-color:var(--swim)}
+section[id]{scroll-margin-top:60px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:2px;align-content:start}
+.kpi .v{font:800 36px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.kpi .v small{font-size:18px;color:var(--mute);font-weight:600}
+.kpi .d{font-size:14px;color:var(--mute)}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:8px}
+.meter div{height:100%;border-radius:4px}
+.ring{display:flex;gap:12px;align-items:center}
+.ring svg{flex:none}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.day{display:grid;grid-template-columns:52px 26px minmax(0,1fr);gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.day:first-of-type{border-top:0}
+.day b{font-family:"Barlow Condensed";font-size:20px}
+.day.today b{color:var(--swim)}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);margin-top:2px;display:grid;place-items:center;font-size:13px;color:#fff}
+.dot.ok{background:var(--run);border-color:var(--run)}
+.ses{font-size:15px}.ses span{display:inline-block;font-weight:600}
+.s-swim{color:var(--swim)}.s-bike{color:var(--bike)}.s-run{color:var(--run)}.s-str,.s-oth{color:var(--str)}
+.wk{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:10px;font-size:15px}
+form{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+input,select{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+.sports{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.sports button,.chips button{font:600 15px Barlow;padding:10px 4px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
+.sports button[aria-pressed=true]{color:#fff;border-color:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:8px 14px;min-height:40px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.go{font:700 17px Barlow;background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:12px;cursor:pointer;min-height:44px}
+.msg{font-size:14px;color:var(--mute);min-height:20px}
+.bar{margin:14px 0}
+.bar .t{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.bar .tr{position:relative;height:12px;background:var(--line);border-radius:6px;margin-top:6px}
+.bar .tr>div{height:100%;border-radius:6px}
+.bar .tr i{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.fig.sm{height:250px;margin-top:0}
+.spark{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.spark .fig{height:130px;margin-top:6px}
+.heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;margin-top:10px}
+.heat div{aspect-ratio:1;border-radius:3px;background:var(--line)}
+.heat div.fut{background:transparent;outline:1px dashed var(--line);outline-offset:-1px}
+.heat div.now{outline:2px solid var(--bike);outline-offset:-2px}
+.heatwrap{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;max-width:420px}
+.heatwrap .dn{display:grid;grid-template-rows:repeat(7,1fr);gap:3px;margin-top:10px;font-size:12px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.del{background:none;border:0;color:var(--mute);cursor:pointer;font:14px Barlow;padding:6px}
+.note{font-size:14px;color:var(--mute)}
+.hfilt{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:8px 0 6px}
+.hfilt input{max-width:260px}
+.risk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 28px;align-items:center;margin-top:18px;padding:18px;border-radius:10px;border:2px solid var(--rc,var(--line))}
+.risk .big{color:var(--rc)}
+.risk ul{margin:6px 0 0;padding-left:18px}
+.risk li{margin:3px 0}
+.exp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.exp button{text-align:left;display:grid;gap:4px;font:15px Barlow;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;cursor:pointer;min-height:44px}
+.exp button:hover{border-color:var(--swim)}
+.exp button b{font:800 22px "Barlow Condensed",sans-serif}
+.exp button span{color:var(--mute);font-size:14px}
+.exp button[disabled]{opacity:.5;cursor:default}
+@media(max-width:860px){.grid,.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.risk{grid-template-columns:minmax(0,1fr)}.fig{height:240px}.bib{gap:16px}.bib div{text-align:left}table{font-size:13px}th,td{padding:6px 4px}.spark{grid-template-columns:minmax(0,1fr)}.sports{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+
+</head><body>
+<div class="band hero"><div class="wrap">
+  <div class="top">
+    <div><h1>Rumo ao 70.3 Floripa</h1><p class="sub">IRONMAN 70.3 Florianópolis · 24/10/2027 · 1,9 km nado, 90 km bike, 21,1 km corrida</p></div>
+    <div class="bib">
+      <div><div class="big" id="dias">–</div><div class="lab">dias para a prova</div></div>
+      <div><div class="big" id="semana">–</div><div class="lab" id="fase">fase</div></div>
+      <div><div class="big" id="pct">–</div><div class="lab">da temporada</div></div>
+    </div>
+  </div>
+  <div class="fig" id="season"></div>
+  <div class="key"><span><i style="background:rgba(255,255,255,.14)"></i>faixa de horas da meta</span><span><i style="background:#4cb3ee"></i>natação</span><span><i style="background:#ff8a3d"></i>bike</span><span><i style="background:#45cc78"></i>corrida</span><span><i style="background:#8d9aab"></i>musculação e outros</span></div>
+  <blockquote class="quote" id="quote"></blockquote>
+</div></div>
+
+<nav class="band tabs"><div class="wrap" id="nav"><a href="#painel">Painel</a><a href="#semana-plano">Semana</a><a href="#analises">Análises</a><a href="#historico">Histórico</a><a href="#exportar">Exportar</a></div></nav>
+
+<div class="band"><div class="wrap">
+<section id="painel">
+  <div class="kpis" id="kpis"></div>
+  <div class="risk" id="risk"></div>
+</section>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap grid" id="semana-plano">
+  <section>
+    <h2 id="wkTitle">Esta semana</h2>
+    <div class="wk" id="wkSum"></div>
+    <div class="panel" id="days"></div>
+  </section>
+  <section>
+    <h2>Registrar treino</h2>
+    <form class="panel" id="f">
+      <div class="sports" id="sp"></div>
+      <div class="row">
+        <label>Data<input type="date" id="fDate" required></label>
+        <label>Duração (min)<input type="number" id="fMin" min="1" max="600" inputmode="numeric" required></label>
+      </div>
+      <div class="row">
+        <label id="lDist">Distância (km)<input type="number" id="fDist" min="0" step="0.01" inputmode="decimal"></label>
+        <label id="lCont">Maior trecho sem parar (m)<input type="number" id="fCont" min="0" step="25" inputmode="numeric"></label>
+        <label>Esforço (1–10)<input type="number" id="fRpe" min="1" max="10" inputmode="numeric"></label>
+      </div>
+      <label>Como foi<input type="text" id="fNote" maxlength="140" placeholder="Ex.: técnica de respiração, mar calmo"></label>
+      <button class="go" type="submit">Salvar treino</button>
+      <div class="msg" id="msg"></div>
+      <p class="note" style="margin:0">Apple Health e Zwift entram sozinhos pelo AthleteData. Registre à mão o trecho de natação sem parar.</p>
+    </form>
+  </section>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<section id="analises">
+  <h2>Análises</h2>
+  <div class="grid2">
+    <div>
+      <h3 id="mixT">Mix de esportes, últimos 28 dias</h3>
+      <p class="note" style="margin:0">Sua divisão de tempo contra a divisão típica de um 70.3 (traço preto).</p>
+      <div id="mix"></div>
+    </div>
+    <div>
+      <h3 id="heatT">Consistência, 16 semanas</h3>
+      <p class="note" style="margin:0">Cada quadrado é um dia; quanto mais escuro, mais minutos treinados.</p>
+      <div class="heatwrap"><div class="dn"><span>seg</span><span></span><span>qua</span><span></span><span>sex</span><span></span><span>dom</span></div><div class="heat" id="heat"></div></div>
+      <div class="key"><span>menos</span><span id="heatKey" style="display:flex;gap:3px"></span><span>mais</span><span><i style="outline:2px solid var(--bike);background:none"></i>hoje</span></div>
+    </div>
+  </div>
+  <h3 style="margin-top:30px">Ritmo nos últimos 90 dias</h3>
+  <p class="note" style="margin:0">Cada ponto é um treino com distância; a linha tracejada é a tendência.</p>
+  <div class="spark" id="spark"></div>
+  <div class="grid2" style="margin-top:30px">
+    <div>
+      <h3>Natação sem parar</h3>
+      <p class="note" style="margin:0 0 8px">Maior trecho contínuo de cada treino contra a meta de cada fase.</p>
+      <div class="fig sm" id="swimFig"></div>
+    </div>
+    <div>
+      <h3>Treinos longos</h3>
+      <p class="note" style="margin:0">Seu maior treino de cada esporte contra a meta da fase atual.</p>
+      <div id="longs"></div>
+    </div>
+  </div>
+</section>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<section id="historico">
+  <h2>Histórico</h2>
+  <div class="hfilt"><div class="chips" id="hChips"></div><input type="search" id="hQ" placeholder="Buscar nas observações"></div>
+  <p class="note" id="hTot" style="margin:4px 0"></p>
+  <div class="scroll"><table><thead><tr><th>Data</th><th>Esporte</th><th>Tempo</th><th>Distância</th><th>Ritmo</th><th>Observação</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
+  <p class="note" id="hMore"></p>
+  <p class="note" id="status">Carregando registros…</p>
+  <p class="note" id="sync">Conectando ao AthleteData…</p>
+</section>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<section id="exportar">
+  <h2>Exportar</h2>
+  <div class="exp">
+    <button type="button" data-x="pdf"><b>Relatório PDF</b><span>Resumo da semana, risco, plano e últimos treinos, para mandar ao treinador.</span></button>
+    <button type="button" data-x="csv"><b>Planilha CSV</b><span>Todos os treinos, separados por ponto e vírgula para abrir no Excel.</span></button>
+    <button type="button" data-x="ics"><b>Agenda da semana</b><span>Os treinos previstos em .ics, nos seus horários, para o Outlook ou o celular.</span></button>
+    <button type="button" data-x="json"><b>Backup JSON</b><span>Cópia completa dos registros, para guardar.</span></button>
+    <label class="impt" style="display:grid;gap:4px;background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:16px;cursor:pointer;color:var(--ink)"><b style="font:800 22px 'Barlow Condensed',sans-serif">Importar backup</b><span>Carrega um backup JSON exportado da versão do Claude ou desta.</span><input type="file" id="imp" accept=".json,application/json" hidden></label>
+  </div>
+  <p class="msg" id="xMsg"></p>
+</section>
+</div></div>
+
+<script>
+{
+const START=new Date(2026,11,14),RACE=new Date(2027,9,24),DAY=864e5;
+const SP={swim:['Natação','var(--swim)'],bike:['Bike','var(--bike)'],run:['Corrida','var(--run)'],str:['Musculação','var(--str)'],oth:['Outro','var(--oth)']};
+const HC={swim:'#4cb3ee',bike:'#ff8a3d',run:'#45cc78',str:'#8d9aab',oth:'#5d6b7a'};
+const PH=[
+ {n:'Adaptação',w:4,h:[5,6],swim:200,bike:75,run:10},
+ {n:'Base 1',w:12,h:[6,8],swim:750,bike:120,run:16},
+ {n:'Base 2',w:12,h:[8,10],swim:1500,bike:165,run:18},
+ {n:'Específica',w:12,h:[10,12],swim:2200,bike:210,run:21},
+ {n:'Pico e polimento',w:5,h:[5,11],swim:1900,bike:180,run:16}];
+const WEEKS=[];PH.forEach((p,pi)=>{for(let i=0;i<p.w;i++){let lo,hi;if(pi===4){const t=[11,11,9,7,5][i];lo=t-1;hi=t}else{const f=p.w>1?i/(p.w-1):1;lo=p.h[0]+(p.h[1]-p.h[0])*f*.6;hi=p.h[0]+(p.h[1]-p.h[0])*f;if(pi>0&&i%4===3){lo*=.6;hi*=.6}}WEEKS.push({pi,i,lo,hi,rec:pi>0&&pi<4&&i%4===3})}});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const wIdx=d=>Math.floor((d-START)/DAY/7);
+const fmtD=s=>{const d=parse(s);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')};
+const hm=m=>m>=60?Math.floor(m/60)+'h'+String(Math.round(m%60)).padStart(2,'0'):Math.round(m)+' min';
+const dec=(v,n=1)=>v.toFixed(n).replace('.',',');
+const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
+const pace=l=>{const d=+l.dist,m=+l.min;if(!(d>0&&m>0))return null;if(l.sport==='swim')return {v:m*60/(d*10),t:mmss(m*60/(d*10))+'/100 m'};if(l.sport==='bike')return {v:d/(m/60),t:dec(d/(m/60))+' km/h'};if(l.sport==='run')return {v:m*60/d,t:mmss(m*60/d)+'/km'};return null};
+let logs=[],manual=[],synced=[],db=null,sport='swim',pmc=null,lastRisk=null,hSport='all',hQ='';
+const merge=()=>{logs=manual.concat(synced);render()};
+const today=new Date();today.setHours(0,0,0,0);
+const cw=Math.max(0,Math.min(44,wIdx(today)));
+const weekStart=new Date(START.getTime()+cw*7*DAY);
+
+function plan(pi,wd){const p=PH[pi];return [
+ [['str','Descanso ou mobilidade 20 min']],
+ [['swim',pi<=1?'Técnica com professor + séries curtas':'Séries no ritmo de limiar'],['str',pi<=2?'Academia: pernas e core 40–50 min (noite)':pi===3?'Academia: corpo todo 40 min (noite)':'Mobilidade leve 20 min (noite)']],
+ [['bike','Zwift: intervalos (ex. 3×10 min a 88–95% FTP)']],
+ [['run','Qualidade: tiros ou ritmo'],...(pi<=3?[['swim','Técnica leve (noite)']]:[])],
+ [['swim','Resistência: aumentar trecho contínuo'],...(pi<=2?[['str','Academia: costas e ombro para a natação 40 min (noite)']]:[])],
+ [['bike','Bike longa na speed, até '+hm(p.bike)],['run','Transição: corrida curta logo após']],
+ [['run','Corrida longa, até '+p.run+' km'],...(pi>=2?[['swim','Águas abertas no Paranoá (acompanhado)']]:[])]][wd]}
+
+const hrsW=i=>logs.filter(l=>wIdx(parse(l.date))===i).reduce((a,l)=>a+(+l.min||0)/60,0);
+function adherence(){const done=[];for(let i=Math.max(0,cw-4);i<cw;i++)done.push(i);const tgt=done.reduce((a,i)=>a+WEEKS[i].lo,0),got=done.reduce((a,i)=>a+hrsW(i),0);return {n:done.length,tgt,got,A:done.length?got/tgt:null}}
+function streak(){const set=new Set(logs.map(l=>l.date));let d=new Date(today);if(!set.has(ymd(d)))d=new Date(d.getTime()-DAY);let n=0;while(set.has(ymd(d))){n++;d=new Date(d.getTime()-DAY)}return n}
+
+function render(){
+ document.getElementById('dias').textContent=Math.round((RACE-today)/DAY);
+ const w=WEEKS[cw];
+ document.getElementById('semana').textContent=(cw+1)+'/45';
+ document.getElementById('fase').textContent='semana · '+PH[w.pi].n+(w.rec?' (recuperação)':'');
+ document.getElementById('pct').textContent=Math.max(0,Math.round((today-START)/(RACE-START)*100))+'%';
+ document.getElementById('wkTitle').textContent='Semana de '+fmtD(ymd(weekStart))+(today<START?' (começa segunda)':'');
+ const inWeek=logs.filter(l=>wIdx(parse(l.date))===cw);
+ const tot=inWeek.reduce((a,l)=>a+(+l.min||0),0);
+ document.getElementById('wkSum').innerHTML='<span><b>'+hm(tot)+'</b> feitos</span><span>meta '+dec(w.lo)+'–'+dec(w.hi)+' h</span><span>'+inWeek.length+' treinos</span>';
+ const names=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+ document.getElementById('days').innerHTML=names.map((n,i)=>{const d=ymd(new Date(weekStart.getTime()+i*DAY));const items=plan(w.pi,i);const done=logs.filter(l=>l.date===d);
+  const ok=items.length&&items.every(([s])=>s==='str'&&i===0||done.some(l=>l.sport===s));
+  return '<div class="day'+(d===ymd(today)?' today':'')+'"><div><b>'+n+'</b><div class="lab">'+fmtD(d)+'</div></div><div class="dot'+(done.length&&ok?' ok':'')+'">'+(done.length&&ok?'✓':'')+'</div><div class="ses">'+items.map(([s,t])=>'<div><span class="s-'+s+'">'+SP[s][0]+'</span> · '+esc(t)+(done.some(l=>l.sport===s)?' <b class="s-run">feito</b>':'')+'</div>').join('')+'</div></div>'}).join('');
+ kpis(tot,w);season();swim();longs();hist();risk();mix();heat();spark();
+}
+
+function kpis(tot,w){const lo=w.lo*60,hi=w.hi*60,f=Math.min(1,tot/lo),ad=adherence(),st=streak();
+ const best=Math.max(0,...logs.filter(l=>l.sport==='swim').map(l=>+l.cont||0));
+ const r=26,c=2*Math.PI*r,col=f>=1?'var(--run)':f>=.6?'var(--bike)':'var(--swim)';
+ const ring='<svg width="66" height="66" viewBox="0 0 66 66"><circle cx="33" cy="33" r="'+r+'" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="33" cy="33" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+(c*f)+' '+c+'" transform="rotate(-90 33 33)"/></svg>';
+ let k='<div class="kpi"><div class="lab">Horas na semana</div><div class="ring">'+ring+'<div><div class="v">'+hm(tot)+'</div><div class="d">meta mínima '+hm(lo)+'</div></div></div></div>';
+ k+='<div class="kpi"><div class="lab">Aderência, 4 semanas</div><div class="v">'+(ad.A===null?'–':Math.round(ad.A*100)+'<small>%</small>')+'</div><div class="d">'+(ad.A===null?'conta a partir da 1ª semana fechada':dec(ad.got)+' h de '+dec(ad.tgt)+' h mínimas')+'</div>'+(ad.A===null?'':'<div class="meter"><div style="width:'+Math.min(100,ad.A*100)+'%;background:'+(ad.A>=.9?'var(--run)':ad.A>=.7?'var(--bike)':'var(--red)')+'"></div></div>')+'</div>';
+ k+='<div class="kpi"><div class="lab">Sequência</div><div class="v">'+st+'<small> '+(st===1?'dia':'dias')+'</small></div><div class="d">'+(st?'dias seguidos com treino':'nenhum treino ontem nem hoje')+'</div></div>';
+ k+='<div class="kpi"><div class="lab">Natação sem parar</div><div class="v">'+best+'<small> m</small></div><div class="d">de 1.900 m na prova</div><div class="meter"><div style="width:'+Math.min(100,best/19)+'%;background:var(--swim)"></div></div></div>';
+ if(pmc&&pmc.ctl!=null){const tr={rising:'subindo',falling:'caindo',stable:'estável'}[pmc.fitness_trend]||'';k+='<div class="kpi"><div class="lab">Condicionamento (CTL)</div><div class="v">'+esc(dec(+pmc.ctl))+'</div><div class="d">fadiga (ATL) '+esc(dec(+pmc.atl))+' · forma no início do dia '+esc(String(Math.round(+pmc.tsb)))+(tr?' · '+tr:'')+(pmc.ctl_frame&&pmc.ctl_frame.weekly_load_to_hold?'. Cerca de '+esc(String(Math.round(+pmc.ctl_frame.weekly_load_to_hold)))+' de carga por semana mantém esse nível.':'')+'</div></div>'}
+ document.getElementById('kpis').innerHTML=k}
+
+const QUOTES=[
+['A jornada de mil léguas começa com um passo.','Lao Tsé, Tao Te Ching'],
+['O impedimento à ação faz avançar a ação. O que está no caminho se torna o caminho.','Marco Aurélio, Meditações'],
+['Não é porque as coisas são difíceis que não ousamos; é porque não ousamos que elas são difíceis.','Sêneca, Cartas a Lucílio'],
+['Nenhum ser humano é limitado.','Eliud Kipchoge, maratonista'],
+['Só os disciplinados são livres na vida.','Eliud Kipchoge, maratonista'],
+['Tudo vale a pena se a alma não é pequena.','Fernando Pessoa, Mar Português'],
+['Nenhum homem entra duas vezes no mesmo rio.','Heráclito, filósofo'],
+['O guerreiro vitorioso vence primeiro e depois vai à guerra.','Sun Tzu, A Arte da Guerra'],
+['Odiei cada minuto de treino, mas dizia: não desista. Sofra agora e viva o resto da vida como um campeão.','Muhammad Ali, boxeador'],
+['Dar menos que o seu melhor é sacrificar o dom.','Steve Prefontaine, corredor'],
+['Nenhuma grande coisa é criada de repente.','Epicteto, Discursos'],
+['Quem tem um porquê para viver suporta quase qualquer como.','Friedrich Nietzsche, Crepúsculo dos Ídolos'],
+['O crédito pertence ao homem que está de fato na arena.','Theodore Roosevelt, 1910'],
+['Se você quer correr, corra uma milha. Se quer viver outra vida, corra uma maratona.','Emil Zátopek, corredor'],
+['Somos o que fazemos repetidamente. A excelência, então, não é um ato, mas um hábito.','Will Durant, sobre Aristóteles'],
+['Enquanto adiamos, a vida passa.','Sêneca, Cartas a Lucílio'],
+['Errei mais de 9 mil arremessos na minha carreira. Falhei de novo e de novo. E é por isso que tenho sucesso.','Michael Jordan, jogador de basquete'],
+['Quanto mais difícil a vitória, maior a felicidade em ganhar.','Pelé'],
+['A felicidade da sua vida depende da qualidade dos seus pensamentos.','Marco Aurélio, Meditações'],
+['Não existe vento favorável para quem não sabe aonde vai.','Sêneca, Cartas a Lucílio']];
+{const n=Math.floor((today-new Date(2026,0,1))/DAY);const q=QUOTES[((n%QUOTES.length)+QUOTES.length)%QUOTES.length];const el=document.getElementById('quote');el.innerHTML='<p></p><cite></cite>';el.querySelector('p').textContent='“'+q[0]+'”';el.querySelector('cite').textContent=q[1]}
+
+function risk(){const box=document.getElementById('risk');
+ const pts=[[0,50],[4,200],[16,750],[28,1500],[40,2200],[45,1900]];
+ const wNow=Math.max(0,(today-START)/DAY/7);let exp=50;for(let k=1;k<pts.length;k++){if(wNow<=pts[k][0]){const [a,va]=pts[k-1],[b,vb]=pts[k];exp=va+(vb-va)*(wNow-a)/(b-a);break}}
+ const best=Math.max(0,...logs.filter(l=>l.sport==='swim').map(l=>+l.cont||0));const S=best/exp;
+ const ad=adherence(),A=ad.A;
+ const ncdf=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
+ const rec=logs.filter(l=>(today-parse(l.date))/DAY<=60);
+ const sw=rec.filter(l=>l.sport==='swim'&&+l.dist>0&&+l.min>0).map(l=>l.min*60/(l.dist*10)).sort((a,b)=>a-b);const swP=sw.length?sw[Math.floor(sw.length/2)]:210,swEst=!sw.length;
+ const bk=rec.filter(l=>l.sport==='bike'&&+l.dist>=15&&+l.min>0).map(l=>l.dist/(l.min/60));const bkV=bk.length?Math.min(28,Math.max(...bk)):25;
+ const rn=rec.filter(l=>l.sport==='run'&&+l.dist>=5&&+l.min>0).map(l=>l.min*Math.pow(21.1/l.dist,1.06));const rnH=(rn.length?Math.min(...rn):60*Math.pow(2.11,1.06))*1.12;
+ const Ts=19*swP/60,Tb=90/bkV*60,Tt=12,tot=Ts+Tb+rnH+Tt;
+ const pS=ncdf((70-Ts)/(Ts*.12)),pB=ncdf((330-(Ts+6+Tb))/((Ts+Tb)*.09)),pT=ncdf((510-tot)/(tot*.08));
+ const pReady=Math.min(1,.4+.6*Math.min(1,S)),fA=A===null?1:Math.min(1,.55+.45*A);
+ const ch=Math.round(100*.96*pS*pB*pT*pReady*fA),rk=100-ch;
+ const hm2=m=>Math.floor(m/60)+'h'+String(Math.round(m%60)).padStart(2,'0');const col=ch>=80?'var(--run)':ch>=60?'var(--bike)':'var(--red)';
+ box.style.setProperty('--rc',col);
+ const why=[];
+ if(A===null)why.push('O plano começa em 14/12. A cobrança pelas horas de treino começa depois da primeira semana completa.');
+ else why.push('Nas últimas '+ad.n+' semana(s) você fez '+Math.round(A*100)+'% das horas mínimas ('+dec(ad.got)+' h de '+dec(ad.tgt)+' h).'+(A<.9?' Está atrasado no calendário: recupere sem dobrar carga, só cumprindo a próxima semana inteira.':' Está em dia.'));
+ why.push('Natação sem parar: '+best+' m, quando o plano pede cerca de '+Math.round(exp/25)*25+' m agora.'+(S<.9?' A natação é o motivo mais provável de não completar a prova.':''));
+ why.push('Se a prova fosse hoje, no seu ritmo atual: natação '+hm2(Ts)+(swEst?' (ritmo estimado de 3:30/100 m; registre distância e tempo das natações)':'')+' contra corte de 1h10; saída da bike em '+hm2(Ts+6+Tb)+' contra 5h30; chegada em '+hm2(tot)+' contra 8h30.');
+ if(pS<.8)why.push('O tempo de corte da natação é hoje o maior risco: '+Math.round((1-pS)*100)+'% de chance de estourar 1h10 no ritmo atual.');
+ lastRisk={rk,ch,why};
+ box.innerHTML='<div><div class="big">'+rk+'%</div><div class="lab">risco de não completar</div></div><div><b>Chance estimada de completar: '+ch+'%</b><ul>'+why.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><details class="lab" style="margin-top:6px"><summary>Como esse número é calculado</summary>Modelo de margem até os tempos de corte do 70.3 (1h10, 5h30, 8h30): projeta seus tempos com os treinos dos últimos 60 dias (corrida pela fórmula de Riegel, +12% depois da bike), calcula a chance de passar em cada corte com variação de 8 a 12% no dia, desconta cerca de 4% de imprevistos e ajusta pela aderência ao plano e pela natação contínua. É uma projeção, não uma certeza.</details></div>'}
+
+function season(){const s=document.getElementById('season');const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const L=30,R=8,T=34,B=26,cw2=(W-L-R)/45,max=13,y=v=>T+(H-T-B)*(1-v/max);
+ const hrs=Array.from({length:45},()=>({swim:0,bike:0,run:0,str:0,oth:0}));logs.forEach(l=>{const i=wIdx(parse(l.date));if(i>=0&&i<45)hrs[i][SP[l.sport]?l.sport:'oth']+=(+l.min||0)/60});
+ let o='';let x0=0;PH.forEach((p,pi)=>{const x=L+x0*cw2,w=p.w*cw2;o+='<rect x="'+x+'" y="'+(T-26)+'" width="'+(w-2)+'" height="4" fill="#f2f8fd" opacity="'+(.25+pi*.18)+'"/>';if(w>70)o+='<text x="'+(x+2)+'" y="'+(T-10)+'" style="fill:#f2f8fd;font-weight:600">'+p.n+'</text>';x0+=p.w});
+ [0,4,8,12].forEach(v=>{o+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="rgba(255,255,255,.12)"/><text x="0" y="'+(y(v)+4)+'">'+v+'h</text>'});
+ WEEKS.forEach((wk,i)=>{const x=L+i*cw2;o+='<rect x="'+(x+.5)+'" y="'+y(wk.hi)+'" width="'+(cw2-1)+'" height="'+(y(wk.lo)-y(wk.hi))+'" fill="rgba(255,255,255,.14)"/>';
+  let acc=0;['swim','bike','run','str','oth'].forEach(k=>{const v=hrs[i][k];if(!v)return;const a=Math.min(acc,max),b=Math.min(acc+v,max);o+='<rect x="'+(x+cw2*.18)+'" y="'+y(b)+'" width="'+(cw2*.64)+'" height="'+Math.max(0,y(a)-y(b))+'" fill="'+HC[k]+'"/>';acc+=v});
+  if(acc>0&&W>700&&i<=cw)o+='<text x="'+(x+cw2/2)+'" y="'+(y(Math.min(acc,max))-5)+'" text-anchor="middle" style="font-size:12px">'+dec(acc)+'</text>'});
+ const tx=L+(cw+.5)*cw2;o+='<line x1="'+tx+'" x2="'+tx+'" y1="'+T+'" y2="'+y(0)+'" stroke="#ff8a3d" stroke-width="2"/>';
+ o+='<text x="'+Math.min(tx+6,W-60)+'" y="'+(T+14)+'" style="fill:#ff8a3d;font-weight:600">hoje</text>';
+ const ticks=W<520?[0,16,32,44]:[0,8,16,24,32,40,44];ticks.forEach(i=>{const d=new Date(START.getTime()+i*7*DAY);o+='<text x="'+(L+i*cw2)+'" y="'+(H-6)+'">'+(i===44?'prova':String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0'))+'</text>'});
+ s.innerHTML='<svg role="img" aria-label="Temporada de 45 semanas com horas por esporte e meta">'+o+'</svg>'}
+
+function swim(){const s=document.getElementById('swimFig');const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const pts=logs.filter(l=>l.sport==='swim'&&+l.cont>0).map(l=>({x:(parse(l.date)-START)/DAY/7,v:+l.cont})).sort((a,b)=>a.x-b.x);
+ const L=46,R=10,T=14,B=26,max=2400,x=w=>L+(Math.max(-1,w)+1)/46*(W-L-R),y=v=>T+(H-T-B)*(1-Math.min(v,max)/max);
+ let o='';[0,500,1000,1500,1900].forEach(v=>{o+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="0" y="'+(y(v)+4)+'">'+v+'</text>'});
+ o+='<text x="'+(W-R-90)+'" y="'+(y(1900)-6)+'">prova 1.900 m</text>';
+ let x0=0,d='M'+x(0)+' '+y(50);PH.forEach(p=>{x0+=p.w;d+=' L'+x(x0)+' '+y(p.swim)});
+ o+='<path d="'+d+'" fill="none" stroke="var(--swim)" stroke-width="2" stroke-dasharray="5 5" opacity=".6"/>';
+ if(pts.length){o+='<polyline points="'+pts.map(p=>x(p.x)+','+y(p.v)).join(' ')+'" fill="none" stroke="var(--swim)" stroke-width="3"/>';pts.forEach(p=>o+='<circle cx="'+x(p.x)+'" cy="'+y(p.v)+'" r="4.5" fill="var(--swim)"/>');const l=pts[pts.length-1];o+='<text x="'+Math.min(x(l.x)+8,W-70)+'" y="'+(y(l.v)-10)+'" style="fill:var(--swim);font-weight:600">'+l.v+' m</text>'}
+ else o+='<text x="'+L+'" y="'+(H/2)+'">Registre uma natação com o maior trecho sem parar</text>';
+ o+='<text x="'+L+'" y="'+(H-6)+'">dez/26</text><text x="'+(W-R-50)+'" y="'+(H-6)+'">out/27</text>';
+ s.innerHTML='<svg role="img" aria-label="Evolução da natação contínua">'+o+'</svg>'}
+
+function longs(){const p=PH[WEEKS[cw].pi];const best=s=>logs.filter(l=>l.sport===s);
+ const sw=Math.max(0,...best('swim').map(l=>+l.cont||0)),bk=Math.max(0,...best('bike').map(l=>+l.min||0)),rn=Math.max(0,...best('run').map(l=>+l.dist||0));
+ const row=(s,lab,v,t,f)=>'<div class="bar"><div class="t"><span class="s-'+s+'"><b>'+lab+'</b></span><span>'+f(v)+' de '+f(t)+'</span></div><div class="tr"><div style="width:'+Math.min(100,v/t*100)+'%;background:var(--'+s+')"></div></div></div>';
+ document.getElementById('longs').innerHTML=row('swim','Natação sem parar',sw,p.swim,v=>v+' m')+row('bike','Bike mais longa',bk,p.bike,hm)+row('run','Corrida mais longa',rn,p.run,v=>dec(Math.round(v*10)/10)+' km')+'<p class="note">Meta da fase '+p.n+'. Na prova: 1.900 m, 90 km, 21,1 km.</p>'}
+
+function mix(){const rec=logs.filter(l=>{const a=(today-parse(l.date))/DAY;return a>=0&&a<28});const m={swim:0,bike:0,run:0,str:0};rec.forEach(l=>{const k=m[l.sport]!=null?l.sport:'str';m[k]+=+l.min||0});
+ const tot=Object.values(m).reduce((a,b)=>a+b,0),tg={swim:20,bike:45,run:30,str:5};
+ document.getElementById('mixT').textContent='Mix de esportes, últimos 28 dias'+(tot?' ('+hm(tot)+')':'');
+ if(!tot){document.getElementById('mix').innerHTML='<p class="note">Sem treinos nos últimos 28 dias.</p>';return}
+ let worst=null;document.getElementById('mix').innerHTML=Object.keys(m).map(k=>{const p=m[k]/tot*100;const gap=p-tg[k];if(k!=='str'&&(!worst||gap<worst[1]))worst=[k,gap];return '<div class="bar"><div class="t"><span class="s-'+k+'"><b>'+SP[k][0]+'</b></span><span>'+Math.round(p)+'% · '+hm(m[k])+' <span class="lab">(típico '+tg[k]+'%)</span></span></div><div class="tr"><div style="width:'+Math.min(100,p)+'%;background:var(--'+k+')"></div><i style="left:'+tg[k]+'%"></i></div></div>'}).join('')+(worst&&worst[1]<-5?'<p class="note"><b>'+SP[worst[0]][0]+'</b> está '+Math.round(-worst[1])+' pontos abaixo do típico. É onde o tempo extra rende mais.</p>':'<p class="note">Divisão equilibrada para a fase.</p>')}
+
+function heat(){const mon=new Date(today);mon.setDate(mon.getDate()-((mon.getDay()+6)%7));const first=new Date(mon.getTime()-15*7*DAY);
+ const by={};logs.forEach(l=>{by[l.date]=(by[l.date]||0)+(+l.min||0)});const lv=m=>m<=0?0:m<30?1:m<60?2:m<90?3:4;const op=[0,.25,.45,.7,1];
+ let h='',days=0,act=0;for(let i=0;i<112;i++){const d=new Date(first.getTime()+i*DAY);d.setHours(0,0,0,0);const k=ymd(d),m=by[k]||0,fut=d>today;if(!fut){days++;if(m>0)act++}
+  h+='<div class="'+(fut?'fut':'')+(k===ymd(today)?' now':'')+'" title="'+fmtD(k)+': '+(m?hm(m):'sem treino')+'"'+(m&&!fut?' style="background:color-mix(in srgb,var(--swim) '+(op[lv(m)]*100)+'%,var(--line))"':'')+'></div>'}
+ document.getElementById('heat').innerHTML=h;
+ document.getElementById('heatT').textContent='Consistência: '+act+' de '+days+' dias com treino';
+ document.getElementById('heatKey').innerHTML=op.map(o=>'<i style="margin:0;background:'+(o?'color-mix(in srgb,var(--swim) '+o*100+'%,var(--line))':'var(--line)')+'"></i>').join('')}
+
+function spark(){const box=document.getElementById('spark');const defs=[['swim','Natação','ritmo /100 m',true],['bike','Bike','velocidade média',false],['run','Corrida','ritmo /km',true]];
+ box.innerHTML=defs.map(([k,n,u])=>'<div class="panel" style="padding:14px"><div class="t" style="display:flex;justify-content:space-between;gap:8px"><b class="s-'+k+'">'+n+'</b><span class="lab">'+u+'</span></div><div class="big" style="font-size:32px" id="sv-'+k+'">–</div><div class="lab" id="sd-'+k+'"></div><div class="fig" id="sf-'+k+'"></div></div>').join('');
+ defs.forEach(([k,,,low])=>{const pts=logs.filter(l=>l.sport===k&&(today-parse(l.date))/DAY<=90).map(l=>({t:parse(l.date).getTime(),p:pace(l)})).filter(o=>o.p&&isFinite(o.p.v)&&(k!=='bike'||(+o.p.v>8&&o.p.v<60))&&(k!=='run'||(o.p.v>150&&o.p.v<720))&&(k!=='swim'||(o.p.v>60&&o.p.v<420))).sort((a,b)=>a.t-b.t);
+  const s=document.getElementById('sf-'+k),W=s.clientWidth,H=s.clientHeight;if(!pts.length){document.getElementById('sd-'+k).textContent='Sem treinos com distância';return}
+  const last=pts[pts.length-1];document.getElementById('sv-'+k).textContent=last.p.t;
+  const n=pts.length,mx=pts.reduce((a,o)=>a+o.t,0)/n,my=pts.reduce((a,o)=>a+o.p.v,0)/n,sxx=pts.reduce((a,o)=>a+(o.t-mx)**2,0),b=sxx?pts.reduce((a,o)=>a+(o.t-mx)*(o.p.v-my),0)/sxx:0;
+  const ch=b*30*DAY,better=low?ch<0:ch>0,u=k==='bike'?dec(Math.abs(ch))+' km/h':Math.round(Math.abs(ch))+' s';
+  document.getElementById('sd-'+k).textContent=n+' treinos · '+(n<3||Math.abs(ch)<(k==='bike'?.2:2)?'estável':(better?'melhorando ':'piorando ')+u+' por mês');
+  if(!W)return;const t0=today.getTime()-90*DAY,t1=today.getTime(),vs=pts.map(o=>o.p.v),lo=Math.min(...vs),hi=Math.max(...vs),pad=(hi-lo||1)*.25,L=4,R=4,T=8,B=8;
+  const x=t=>L+(t-t0)/(t1-t0)*(W-L-R),y=v=>{const f=(v-(lo-pad))/((hi+pad)-(lo-pad));return T+(H-T-B)*(low?f:1-f)};
+  let o='<line x1="'+x(t0)+'" x2="'+x(t1)+'" y1="'+y(my+b*(t0-mx))+'" y2="'+y(my+b*(t1-mx))+'" stroke="var(--'+k+')" stroke-dasharray="4 4" opacity=".7" stroke-width="2"/>';
+  pts.forEach(p=>o+='<circle cx="'+x(p.t)+'" cy="'+y(p.p.v)+'" r="4" fill="var(--'+k+')" opacity=".85"/>');
+  s.innerHTML='<svg role="img" aria-label="Tendência de ritmo">'+o+'</svg>'})}
+
+document.getElementById('hChips').innerHTML=[['all','Todos'],...Object.entries(SP).map(([k,[n]])=>[k,n])].map(([k,n])=>'<button type="button" data-k="'+k+'" aria-pressed="'+(k==='all')+'">'+n+'</button>').join('');
+document.getElementById('hChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;hSport=b.dataset.k;document.querySelectorAll('#hChips button').forEach(x=>x.setAttribute('aria-pressed',x===b));hist()};
+document.getElementById('hQ').oninput=e=>{hQ=e.target.value.trim().toLowerCase();hist()};
+function filtered(){return [...logs].filter(l=>(hSport==='all'||l.sport===hSport)&&(!hQ||String(l.note||'').toLowerCase().includes(hQ))).sort((a,b)=>b.date.localeCompare(a.date))}
+function hist(){const all=filtered(),rows=all.slice(0,80);
+ const tm=all.reduce((a,l)=>a+(+l.min||0),0),km=all.reduce((a,l)=>a+(+l.dist||0),0);
+ document.getElementById('hTot').textContent=all.length?all.length+' treinos · '+hm(tm)+' · '+dec(km)+' km':'';
+ document.getElementById('hMore').textContent=all.length>80?'Mostrando os 80 mais recentes. A exportação CSV traz todos.':'';
+ document.getElementById('hist').innerHTML=rows.length?rows.map(l=>{const p=pace(l);return '<tr><td class="n">'+fmtD(l.date)+'</td><td class="s-'+esc(l.sport)+'">'+esc((SP[l.sport]||['?'])[0])+'</td><td class="n">'+hm(+l.min||0)+'</td><td class="n">'+(l.sport==='swim'&&+l.cont?esc(l.cont)+' m contínuos':(+l.dist?esc(dec(+l.dist,2))+' km':''))+'</td><td class="n">'+(p?esc(p.t):'')+'</td><td>'+esc(l.note)+(+l.rpe?' <span class="lab">· esforço '+esc(l.rpe)+'</span>':'')+'</td><td>'+(l.auto?'<span class="lab">sincronizado</span>':db?'<button class="del" data-id="'+esc(l.id)+'">apagar</button>':'')+'</td></tr>'}).join(''):'<tr><td colspan="7" class="note">Nenhum treino encontrado.</td></tr>'}
+
+document.getElementById('sp').innerHTML=Object.entries(SP).map(([k,[n]])=>'<button type="button" data-s="'+k+'">'+n+'</button>').join('');
+function setSport(s){sport=s;document.querySelectorAll('#sp button').forEach(b=>{const on=b.dataset.s===s;b.setAttribute('aria-pressed',on);b.style.background=on?SP[b.dataset.s][1]:''});document.getElementById('lCont').hidden=s!=='swim';document.getElementById('lDist').hidden=s==='str'}
+document.getElementById('sp').onclick=e=>{const b=e.target.closest('button');if(b)setSport(b.dataset.s)};
+setSport('swim');document.getElementById('fDate').value=ymd(new Date());
+const msg=t=>document.getElementById('msg').textContent=t;
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();
+ const rec={date:document.getElementById('fDate').value,sport,min:+document.getElementById('fMin').value||0,dist:sport==='str'?0:(+document.getElementById('fDist').value||0),cont:sport==='swim'?(+document.getElementById('fCont').value||0):0,rpe:+document.getElementById('fRpe').value||0,note:document.getElementById('fNote').value.trim(),savedAt:new Date().toISOString()};
+ if(!rec.date||!rec.min){msg('Preencha data e duração.');return}
+ if(!db){manual.push({...rec,id:'tmp'+Date.now()});merge();msg('Salvo só nesta tela (sem conexão com o armazenamento).');return}
+ try{await db.collection('registros').add(rec);msg('Treino salvo.');['fMin','fDist','fCont','fRpe','fNote'].forEach(i=>document.getElementById(i).value='')}catch(err){msg('Não consegui salvar: '+(err&&err.message||'erro'))}};
+document.getElementById('hist').onclick=async e=>{const b=e.target.closest('.del');if(!b||!db)return;
+ if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='confirmar?';return}
+ try{await db.collection('registros').doc(b.dataset.id).delete()}catch(err){msg('Não consegui apagar.')}};
+
+/* nav highlight */
+{const links=[...document.querySelectorAll('#nav a')];const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id))})},{rootMargin:'-40% 0px -55% 0px'});['painel','semana-plano','analises','historico','exportar'].forEach(id=>io.observe(document.getElementById(id)))}
+
+/* exports */
+const xMsg=t=>document.getElementById('xMsg').textContent=t;
+const stamp=ymd(today);
+function csv(){const q=v=>{const s=String(v??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+ const rows=[['Data','Esporte','Minutos','Distância (km)','Natação contínua (m)','Ritmo','Esforço','Observação','Origem']];
+ [...logs].sort((a,b)=>a.date.localeCompare(b.date)).forEach(l=>{const p=pace(l);rows.push([fmtD(l.date)+'/'+l.date.slice(0,4),(SP[l.sport]||['?'])[0],Math.round(+l.min||0),+l.dist?dec(+l.dist,2):'',+l.cont||'',p?p.t:'',+l.rpe||'',l.note||'',l.auto?'sincronizado':'manual'])});
+ return '﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n')}
+function ics(){const w=WEEKS[cw],z=n=>String(n).padStart(2,'0');const ut=(d,h,m)=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),h+3,m));return t.getUTCFullYear()+z(t.getUTCMonth()+1)+z(t.getUTCDate())+'T'+z(t.getUTCHours())+z(t.getUTCMinutes())+'00Z'};
+ const ev=[];for(let i=0;i<7;i++){const d=new Date(weekStart.getTime()+i*DAY);const items=plan(w.pi,i);let morning=i>=5?[7,0]:[5,30];
+  items.forEach(([s,t],j)=>{const night=/\(noite\)/.test(t);let st=night?[19,30]:morning,dur=s==='bike'&&i===5?Math.min(PH[w.pi].bike,240):s==='run'&&i===6?90:s==='str'&&i===0?20:60;if(!night)morning=[st[0]+Math.floor((st[1]+dur)/60),(st[1]+dur)%60];
+   const en=[st[0]+Math.floor((st[1]+dur)/60),(st[1]+dur)%60];ev.push(['BEGIN:VEVENT','UID:70-3-'+ymd(d)+'-'+j+'@rumo703','DTSTAMP:'+ut(today,0,0),'DTSTART:'+ut(d,st[0],st[1]),'DTEND:'+ut(d,en[0],en[1]),'SUMMARY:'+SP[s][0]+': '+t.replace(/[,;]/g,m=>'\\'+m),'DESCRIPTION:Plano 70.3 - semana '+(cw+1)+'/45 - '+PH[w.pi].n,'END:VEVENT'].join('\r\n'))})}
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Rumo ao 70.3//PT','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n')}
+function loadPdf(){return new Promise((ok,no)=>{if(window.jspdf)return ok(window.jspdf);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>ok(window.jspdf);s.onerror=no;document.head.appendChild(s)})}
+async function pdf(){const {jsPDF}=await loadPdf();const doc=new jsPDF({unit:'mm',format:'a4'});const w=WEEKS[cw],clean=t=>String(t).replace(/[–—]/g,'-').replace(/[“”]/g,'"').replace(/×/g,'x').replace(/·/g,'-').replace(/[^\x00-\xFF]/g,'');
+ let y=18;const line=(t,sz=10,bold=false,col=[10,37,64])=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(sz);doc.setTextColor(...col);doc.splitTextToSize(clean(t),180).forEach(s=>{if(y>282){doc.addPage();y=18}doc.text(s,15,y);y+=sz*.45})};
+ doc.setFillColor(6,32,58);doc.rect(0,0,210,34,'F');doc.setTextColor(242,248,253);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Rumo ao 70.3 Floripa',15,16);doc.setFontSize(10);doc.setFont('helvetica','normal');doc.text(clean('Relatório de '+fmtD(stamp)+'/'+stamp.slice(0,4)+' - semana '+(cw+1)+'/45 - '+PH[w.pi].n+' - '+Math.round((RACE-today)/DAY)+' dias para a prova'),15,25);y=44;
+ const inWeek=logs.filter(l=>wIdx(parse(l.date))===cw),tot=inWeek.reduce((a,l)=>a+(+l.min||0),0),ad=adherence();
+ line('Resumo',14,true);line('Horas na semana: '+hm(tot)+' (meta '+dec(w.lo)+' a '+dec(w.hi)+' h) - '+inWeek.length+' treinos');line('Aderência nas últimas semanas: '+(ad.A===null?'ainda sem semana completa':Math.round(ad.A*100)+'% ('+dec(ad.got)+' h de '+dec(ad.tgt)+' h)'));line('Sequência atual: '+streak()+' dias');
+ if(pmc&&pmc.ctl!=null)line('Condicionamento (CTL) '+dec(+pmc.ctl)+', fadiga (ATL) '+dec(+pmc.atl)+', forma no início do dia '+Math.round(+pmc.tsb));y+=3;
+ if(lastRisk){line('Risco de não completar: '+lastRisk.rk+'% (chance de completar '+lastRisk.ch+'%)',14,true);lastRisk.why.forEach(t=>line('- '+t));y+=3}
+ line('Plano da semana',14,true);const names=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];names.forEach((n,i)=>{const d=ymd(new Date(weekStart.getTime()+i*DAY));const done=logs.filter(l=>l.date===d);line(n+' '+fmtD(d)+': '+plan(w.pi,i).map(([s,t])=>SP[s][0]+' - '+t+(done.some(l=>l.sport===s)?' [feito]':'')).join(' | '))});y+=3;
+ line('Últimos 28 dias por esporte',14,true);const m={};logs.filter(l=>{const a=(today-parse(l.date))/DAY;return a>=0&&a<28}).forEach(l=>{m[l.sport]=(m[l.sport]||{min:0,km:0,n:0});m[l.sport].min+=+l.min||0;m[l.sport].km+=+l.dist||0;m[l.sport].n++});Object.entries(m).forEach(([k,v])=>line((SP[k]||['?'])[0]+': '+v.n+' treinos, '+hm(v.min)+(v.km?', '+dec(v.km)+' km':'')));y+=3;
+ line('Últimos treinos',14,true);[...logs].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20).forEach(l=>{const p=pace(l);line(fmtD(l.date)+' - '+(SP[l.sport]||['?'])[0]+' - '+hm(+l.min||0)+(+l.dist?' - '+dec(+l.dist,2)+' km':'')+(+l.cont?' - '+l.cont+' m contínuos':'')+(p?' - '+p.t:'')+(l.note?' - '+l.note:''),9)});
+ return doc.output('arraybuffer')}
+const XS={csv:['treinos-70-3-'+stamp+'.csv',csv],ics:['plano-semana-'+(cw+1)+'.ics',ics],json:['backup-70-3-'+stamp+'.json',()=>JSON.stringify({exportado:new Date().toISOString(),registros:logs},null,2)],pdf:['relatorio-70-3-'+stamp+'.pdf',pdf]};
+let dl=null;
+document.querySelector('.exp').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(!dl){xMsg('Exportação indisponível nesta visualização. Abra o app pelo claude.ai.');return}
+ if(!XS[b.dataset.x])return;const [fn,make]=XS[b.dataset.x];b.disabled=true;xMsg(b.dataset.x==='pdf'?'Montando o PDF…':'');
+ try{const data=await make();const r=await dl.save({filename:fn,data});xMsg(r.status==='saved'?'Arquivo '+fn+' salvo.':'Arquivo enviado.')}
+ catch(err){const c=err&&err.code;xMsg(c==='declined'?'Download cancelado.':c==='rate_limited'?'Já há um download aguardando. Tente de novo em instantes.':c==='host_unavailable'?'Este app não salva arquivos. Abra no navegador ou no computador.':'Não consegui gerar o arquivo agora.')}
+ finally{b.disabled=false}};
+dl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return {status:'saved'}}};
+
+const ro=new ResizeObserver(()=>{season();swim();spark()});ro.observe(document.getElementById('season'));ro.observe(document.getElementById('swimFig'));
+render();
+const st=document.getElementById('status');
+const timer=setTimeout(()=>st.textContent='Os registros estão demorando para carregar.',10000);
+const SYNC_FROM='2026-09-01',src={ah:[],zw:[]};
+const pl=r=>{let p=r&&r.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){p=null}}return p||{}};
+const kind=t=>/swim/i.test(t)?'swim':/cycl|bik|ride/i.test(t)?'bike':/run/i.test(t)?'run':/strength|functional|core|hiit|cross/i.test(t)?'str':'oth';
+function rebuild(){const zw=src.zw;const ah=src.ah.filter(a=>!(a.sport==='bike'&&zw.some(z=>z.date===a.date&&Math.abs(z.min-a.min)<=a.min*.15)));synced=zw.concat(ah);merge()}
+let syncStarted=false;
+async function sync(){if(syncStarted)return;syncStarted=true;const sy=document.getElementById('sync');const mcp=await window.claude?.use?.('mcp');if(!mcp){sy.textContent='Esta é a versão independente: os treinos do Apple Health e do Zwift entram via backup importado da versão do Claude.';return}
+ const to=ymd(new Date());const upd=()=>{sy.textContent='Sincronizado com o AthleteData: '+src.ah.length+' do Apple Health, '+src.zw.length+' do Zwift (desde 01/09).'};
+ const err=e=>{const c=e&&e.code;sy.textContent=c==='not_granted'||c==='denied'?'Permita o acesso ao AthleteData para puxar seus treinos.':'Não consegui sincronizar agora com o AthleteData.'};
+ mcp.watchTool('athletedata','apple_health_get_workouts',{start_date:SYNC_FROM,end_date:to},ev=>{if(ev.type!=='data')return err(ev.error);const w=pl(ev.result).workouts||[];src.ah=w.map(x=>({id:'ah-'+x.uuid,auto:true,date:String(x.startDate||'').slice(0,10),sport:kind(x.activityType||''),min:Math.round((+x.durationSec||0)/60),dist:x.distanceMeters?Math.round(x.distanceMeters/10)/100:0,cont:0,note:'Apple Health'+(x.avgHr?' · FC média '+x.avgHr:'')})).filter(x=>x.date&&x.min>0);rebuild();upd()},{refetchInterval:900000});
+ mcp.watchTool('athletedata','terra_get_activities',{provider:'zwift',start_date:SYNC_FROM,limit:200},ev=>{if(ev.type!=='data')return err(ev.error);const a=pl(ev.result).activities||[];src.zw=a.map(x=>({id:'zw-'+x.sourceActivityId,auto:true,date:String(x.date||'').slice(0,10),sport:kind(x.sportType||'ride'),min:Math.round((+x.durationSec||0)/60),dist:x.distanceMeters?Math.round(x.distanceMeters/10)/100:0,cont:0,note:'Zwift'+(x.avgPower?' · '+Math.round(x.avgPower)+' W médios':'')})).filter(x=>x.date&&x.min>0);rebuild();upd()},{refetchInterval:900000});
+ mcp.watchTool('athletedata','get_pmc_status',{},ev=>{if(ev.type!=='data')return;const p=pl(ev.result);if(p&&p.available!==false&&p.ctl!=null){pmc=p;render()}},{refetchInterval:1800000});
+}
+const LS='rumo703-registros';const load=()=>{try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return []}};const keep=a=>{try{localStorage.setItem(LS,JSON.stringify(a))}catch(e){msg('Não consegui gravar neste navegador.')}manual=a;st.textContent=a.length+' registros salvos neste navegador.';merge()};
+db={collection:()=>({add:async r=>keep(load().concat({...r,id:'l'+Date.now()})),doc:id=>({delete:async()=>keep(load().filter(x=>x.id!==id))})})};
+clearTimeout(timer);keep(load());sync();
+document.getElementById('imp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const j=JSON.parse(t),arr=(Array.isArray(j)?j:j.registros||[]).filter(r=>r&&r.date&&r.sport).map(r=>({...r,auto:false,id:String(r.id||('i'+Math.random()))}));const cur=load(),ids=new Set(cur.map(r=>r.id));const add=arr.filter(r=>!ids.has(r.id));keep(cur.concat(add));xMsg(add.length+' treinos importados.')}).catch(()=>xMsg('Arquivo de backup inválido.'));e.target.value=''};
+}
+</script>
+
+</body></html>
