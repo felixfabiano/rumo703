@@ -132,7 +132,7 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
   <blockquote class="quote" id="quote"></blockquote>
 </div></div>
 
-<nav class="band tabs"><div class="wrap" id="nav"><a href="#painel">Painel</a><a href="#semana-plano">Semana</a><a href="#analises">Análises</a><a href="#historico">Histórico</a><a href="#exportar">Exportar</a></div></nav>
+<nav class="band tabs"><div class="wrap" id="nav"><a href="#painel">Painel</a><a href="#semana-plano">Semana</a><a href="#analises">Análises</a><a href="#historico">Histórico</a><a href="#exportar">Exportar</a><a href="#sincronizar">Sincronizar</a></div></nav>
 
 <div class="band"><div class="wrap">
 <section id="painel">
@@ -215,6 +215,23 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
+<section id="sincronizar">
+  <h2>Sincronizar</h2>
+  <p class="note" style="margin:0 0 12px;max-width:760px">Os treinos do Strava (WHOOP, Zwift, corridas e academia) entram sozinhos a cada 2 horas, e os registros manuais ficam iguais em todos os aparelhos. Tudo fica no repositório privado indicado abaixo. O token fica salvo só neste aparelho.</p>
+  <form class="panel" id="cfg" style="max-width:760px">
+    <div class="row">
+      <label>Repositório de dados<input id="cRepo" autocomplete="off" placeholder="usuario/rumo703-dados"></label>
+      <label>Client ID do Strava<input id="cCli" inputmode="numeric" autocomplete="off"></label>
+    </div>
+    <label>Token do GitHub<input id="cTok" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+    <div class="row"><button class="go" type="submit">Salvar e conectar</button><button class="go" type="button" id="stv" style="background:#fc4c02;color:#fff">Conectar Strava</button></div>
+    <div id="codeBox" hidden><label>Código do Strava: cole em Actions, "Sincronizar Strava", Run workflow<input id="code" readonly></label><button type="button" class="go" id="cpy" style="margin-top:8px">Copiar código</button></div>
+    <div class="msg" id="cMsg"></div>
+  </form>
+</section>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
 <section id="exportar">
   <h2>Exportar</h2>
   <div class="exp">
@@ -250,7 +267,7 @@ const dec=(v,n=1)=>v.toFixed(n).replace('.',',');
 const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
 const pace=l=>{const d=+l.dist,m=+l.min;if(!(d>0&&m>0))return null;if(l.sport==='swim')return {v:m*60/(d*10),t:mmss(m*60/(d*10))+'/100 m'};if(l.sport==='bike')return {v:d/(m/60),t:dec(d/(m/60))+' km/h'};if(l.sport==='run')return {v:m*60/d,t:mmss(m*60/d)+'/km'};return null};
 let logs=[],manual=[],synced=[],db=null,sport='swim',pmc=null,lastRisk=null,hSport='all',hQ='';
-const merge=()=>{logs=manual.concat(synced);render()};
+let merge=()=>{logs=manual.concat(synced);render()};
 const today=new Date();today.setHours(0,0,0,0);
 const cw=Math.max(0,Math.min(44,wIdx(today)));
 const weekStart=new Date(START.getTime()+cw*7*DAY);
@@ -427,7 +444,7 @@ document.getElementById('hist').onclick=async e=>{const b=e.target.closest('.del
  try{await db.collection('registros').doc(b.dataset.id).delete()}catch(err){msg('Não consegui apagar.')}};
 
 /* nav highlight */
-{const links=[...document.querySelectorAll('#nav a')];const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id))})},{rootMargin:'-40% 0px -55% 0px'});['painel','semana-plano','analises','historico','exportar'].forEach(id=>io.observe(document.getElementById(id)))}
+{const links=[...document.querySelectorAll('#nav a')];const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id))})},{rootMargin:'-40% 0px -55% 0px'});['painel','semana-plano','analises','historico','exportar','sincronizar'].forEach(id=>io.observe(document.getElementById(id)))}
 
 /* exports */
 const xMsg=t=>document.getElementById('xMsg').textContent=t;
@@ -466,22 +483,35 @@ const ro=new ResizeObserver(()=>{season();swim();spark()});ro.observe(document.g
 render();
 const st=document.getElementById('status');
 const timer=setTimeout(()=>st.textContent='Os registros estão demorando para carregar.',10000);
-const SYNC_FROM='2026-09-01',src={ah:[],zw:[]};
-const pl=r=>{let p=r&&r.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){p=null}}return p||{}};
-const kind=t=>/swim/i.test(t)?'swim':/cycl|bik|ride/i.test(t)?'bike':/run/i.test(t)?'run':/strength|functional|core|hiit|cross/i.test(t)?'str':'oth';
-function rebuild(){const zw=src.zw;const ah=src.ah.filter(a=>!(a.sport==='bike'&&zw.some(z=>z.date===a.date&&Math.abs(z.min-a.min)<=a.min*.15)));synced=zw.concat(ah);merge()}
-let syncStarted=false;
-async function sync(){if(syncStarted)return;syncStarted=true;const sy=document.getElementById('sync');const mcp=await window.claude?.use?.('mcp');if(!mcp){sy.textContent='Esta é a versão independente: os treinos do Apple Health e do Zwift entram via backup importado da versão do Claude.';return}
- const to=ymd(new Date());const upd=()=>{sy.textContent='Sincronizado com o AthleteData: '+src.ah.length+' do Apple Health, '+src.zw.length+' do Zwift (desde 01/09).'};
- const err=e=>{const c=e&&e.code;sy.textContent=c==='not_granted'||c==='denied'?'Permita o acesso ao AthleteData para puxar seus treinos.':'Não consegui sincronizar agora com o AthleteData.'};
- mcp.watchTool('athletedata','apple_health_get_workouts',{start_date:SYNC_FROM,end_date:to},ev=>{if(ev.type!=='data')return err(ev.error);const w=pl(ev.result).workouts||[];src.ah=w.map(x=>({id:'ah-'+x.uuid,auto:true,date:String(x.startDate||'').slice(0,10),sport:kind(x.activityType||''),min:Math.round((+x.durationSec||0)/60),dist:x.distanceMeters?Math.round(x.distanceMeters/10)/100:0,cont:0,note:'Apple Health'+(x.avgHr?' · FC média '+x.avgHr:'')})).filter(x=>x.date&&x.min>0);rebuild();upd()},{refetchInterval:900000});
- mcp.watchTool('athletedata','terra_get_activities',{provider:'zwift',start_date:SYNC_FROM,limit:200},ev=>{if(ev.type!=='data')return err(ev.error);const a=pl(ev.result).activities||[];src.zw=a.map(x=>({id:'zw-'+x.sourceActivityId,auto:true,date:String(x.date||'').slice(0,10),sport:kind(x.sportType||'ride'),min:Math.round((+x.durationSec||0)/60),dist:x.distanceMeters?Math.round(x.distanceMeters/10)/100:0,cont:0,note:'Zwift'+(x.avgPower?' · '+Math.round(x.avgPower)+' W médios':'')})).filter(x=>x.date&&x.min>0);rebuild();upd()},{refetchInterval:900000});
- mcp.watchTool('athletedata','get_pmc_status',{},ev=>{if(ev.type!=='data')return;const p=pl(ev.result);if(p&&p.available!==false&&p.ctl!=null){pmc=p;render()}},{refetchInterval:1800000});
-}
-const LS='rumo703-registros';const load=()=>{try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return []}};const keep=a=>{try{localStorage.setItem(LS,JSON.stringify(a))}catch(e){msg('Não consegui gravar neste navegador.')}manual=a;st.textContent=a.length+' registros salvos neste navegador.';merge()};
-db={collection:()=>({add:async r=>keep(load().concat({...r,id:'l'+Date.now()})),doc:id=>({delete:async()=>keep(load().filter(x=>x.id!==id))})})};
-clearTimeout(timer);keep(load());sync();
-document.getElementById('imp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const j=JSON.parse(t),arr=(Array.isArray(j)?j:j.registros||[]).filter(r=>r&&r.date&&r.sport).map(r=>({...r,auto:false,id:String(r.id||('i'+Math.random()))}));const cur=load(),ids=new Set(cur.map(r=>r.id));const add=arr.filter(r=>!ids.has(r.id));keep(cur.concat(add));xMsg(add.length+' treinos importados.')}).catch(()=>xMsg('Arquivo de backup inválido.'));e.target.value=''};
+const LS='rumo703-registros',CFG='rumo703-config';
+const ls={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let cfg=ls.get(CFG,{repo:'felixfabiano/rumo703-dados',token:'',client:''}),sha=null;
+const sy=document.getElementById('sync');
+const b64d=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+const b64e=t=>{const u=new TextEncoder().encode(t);let s='';u.forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
+async function gh(path,opt={}){const r=await fetch('https://api.github.com/repos/'+cfg.repo+'/contents/'+path,{...opt,headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json',...(opt.headers||{})}});if(r.status===404)return null;if(!r.ok){const e=new Error('http '+r.status);e.status=r.status;throw e}return r.json()}
+const remote=()=>!!(cfg.token&&cfg.repo);
+merge=()=>{const used=new Set();const out=synced.map(x=>{const m=manual.find(y=>!used.has(y.id)&&y.sport===x.sport&&y.date===x.date);if(!m)return x;used.add(m.id);return {...x,cont:+m.cont||0,rpe:m.rpe,note:(m.note?m.note+' · ':'')+x.note}});logs=out.concat(manual.filter(y=>!used.has(y.id)));render()};
+async function pull(){if(!remote()){manual=ls.get(LS,[]);st.textContent=manual.length+' registros salvos só neste navegador.';sy.textContent='Sincronização desligada. Configure em "Sincronizar" para puxar os treinos do Strava e usar os mesmos registros em todos os aparelhos.';merge();return}
+ try{const f=await gh('data/registros.json');manual=f?JSON.parse(b64d(f.content)):[];sha=f?f.sha:null;ls.set(LS,manual);
+  const t=await gh('data/treinos.json');const j=t?JSON.parse(b64d(t.content)):null;synced=(j&&j.treinos||[]).map(x=>({...x,auto:true}));
+  st.textContent=manual.length+' registros manuais na nuvem do GitHub.';sy.textContent=j?'Strava: '+synced.length+' treinos, atualizado em '+new Date(j.atualizado).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+'.':'Strava ainda não conectado.';merge()}
+ catch(e){manual=ls.get(LS,[]);merge();sy.textContent=e.status===401||e.status===403?'O token do GitHub não tem acesso ao repositório '+cfg.repo+'. Confira em "Sincronizar".':'Sem conexão com o GitHub agora; mostrando a última cópia deste aparelho.'}}
+async function push(next,tries=1){if(!remote()){ls.set(LS,next);manual=next;st.textContent=next.length+' registros salvos só neste navegador.';merge();return}
+ try{const r=await gh('data/registros.json',{method:'PUT',body:JSON.stringify({message:'Registro de treino',content:b64e(JSON.stringify(next,null,1)),...(sha?{sha}:{})})});sha=r.content.sha;manual=next;ls.set(LS,next);merge()}
+ catch(e){if(e.status===409&&tries){await pull();throw new Error('Outro aparelho salvou ao mesmo tempo. Tente de novo.')}throw e}}
+db={collection:()=>({add:async r=>push(manual.concat({...r,id:'l'+Date.now()})),doc:id=>({delete:async()=>push(manual.filter(x=>x.id!==id))})})};
+clearTimeout(timer);pull();setInterval(pull,15*60*1000);
+document.getElementById('imp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(async t=>{const j=JSON.parse(t),arr=(Array.isArray(j)?j:j.registros||[]).filter(r=>r&&r.date&&r.sport&&!r.auto).map(r=>({...r,auto:false,id:String(r.id||('i'+Math.random()))}));const ids=new Set(manual.map(r=>r.id));const add=arr.filter(r=>!ids.has(r.id));await push(manual.concat(add));xMsg(add.length+' treinos manuais importados.')}).catch(()=>xMsg('Arquivo de backup inválido.'));e.target.value=''};
+/* settings */
+const $=id=>document.getElementById(id);
+$('cRepo').value=cfg.repo;$('cTok').value=cfg.token;$('cCli').value=cfg.client;
+const sMsg=t=>$('cMsg').textContent=t;
+$('cfg').onsubmit=async e=>{e.preventDefault();cfg={repo:$('cRepo').value.trim(),token:$('cTok').value.trim(),client:$('cCli').value.trim()};ls.set(CFG,cfg);sMsg('Salvo. Conectando…');await pull();sMsg(remote()?'Configuração salva neste aparelho.':'Sincronização desligada.')};
+const back=location.origin+location.pathname;
+$('stv').onclick=()=>{if(!cfg.client){sMsg('Preencha e salve o Client ID do Strava primeiro.');return}location.href='https://www.strava.com/oauth/authorize?client_id='+encodeURIComponent(cfg.client)+'&response_type=code&approval_prompt=force&scope=read,activity:read_all&redirect_uri='+encodeURIComponent(back)};
+{const q=new URLSearchParams(location.search),code=q.get('code');if(code){history.replaceState(null,'',back+'#sincronizar');$('codeBox').hidden=false;$('code').value=code;sMsg('');}}
+$('cpy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').value);$('cpy').textContent='Copiado'}catch(e){$('code').select()}};
 }
 </script>
 

@@ -8,16 +8,7 @@ Publicado com GitHub Pages: abra o endereço `https://felixfabiano.github.io/rum
 
 ## Onde ficam os dados
 
-Esta é a versão independente, sem servidor:
-
-- Os treinos ficam salvos no navegador (localStorage) de cada aparelho.
-- Para levar os treinos sincronizados (Apple Health, Zwift) da versão no Claude para cá, use **Exportar > Backup JSON** lá e **Importar backup** aqui.
-- O código não contém nenhum dado pessoal; o repositório pode ser público.
-
-## Diferenças para a versão no Claude
-
-| Recurso | Claude | GitHub Pages |
-|---|---|---|
-| Sincronização automática com AthleteData | sim | não (via backup) |
-| Registros compartilhados entre aparelhos | sim | não (um navegador por vez) |
-| Gráficos, análises, risco, exportação | sim | sim |
+- Os treinos do Strava (WHOOP, Zwift, corridas, academia) entram sozinhos a cada 2 horas, por um workflow no repositório privado `rumo703-dados`.
+- Os registros manuais ficam no mesmo repositório privado, iguais em todos os aparelhos.
+- Cada aparelho precisa do token do GitHub uma vez, na seção **Sincronizar** do app. Sem token, os registros ficam só no navegador.
+- Este repositório (público) tem só o código, nenhum dado pessoal.
