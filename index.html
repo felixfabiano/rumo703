@@ -273,11 +273,11 @@ const cw=Math.max(0,Math.min(44,wIdx(today)));
 const weekStart=new Date(START.getTime()+cw*7*DAY);
 
 function plan(pi,wd){const p=PH[pi];return [
+ [['swim',(pi<=1?'Técnica com professor + séries curtas':'Séries no ritmo de limiar')+' (manhã)']],
+ [['swim','Resistência: aumentar trecho contínuo (manhã)'],['str',pi<=2?'Academia: pernas e core 40–50 min (noite)':pi===3?'Academia: corpo todo 40 min (noite)':'Mobilidade leve 20 min (noite)']],
+ [['bike','Zwift: intervalos (ex. 3×10 min a 88–95% FTP)'],...(pi<=2?[['str','Academia: costas e ombro para a natação 40 min (noite)']]:[])],
+ [['swim',(pi<=1?'Técnica + educativos':'Ritmo de prova, séries médias')+' (manhã)'],['run','Qualidade: tiros ou ritmo (noite)']],
  [['str','Descanso ou mobilidade 20 min']],
- [['swim',pi<=1?'Técnica com professor + séries curtas':'Séries no ritmo de limiar'],['str',pi<=2?'Academia: pernas e core 40–50 min (noite)':pi===3?'Academia: corpo todo 40 min (noite)':'Mobilidade leve 20 min (noite)']],
- [['bike','Zwift: intervalos (ex. 3×10 min a 88–95% FTP)']],
- [['run','Qualidade: tiros ou ritmo'],...(pi<=3?[['swim','Técnica leve (noite)']]:[])],
- [['swim','Resistência: aumentar trecho contínuo'],...(pi<=2?[['str','Academia: costas e ombro para a natação 40 min (noite)']]:[])],
  [['bike','Bike longa na speed, até '+hm(p.bike)],['run','Transição: corrida curta logo após']],
  [['run','Corrida longa, até '+p.run+' km'],...(pi>=2?[['swim','Águas abertas no Paranoá (acompanhado)']]:[])]][wd]}
 
@@ -455,7 +455,7 @@ function csv(){const q=v=>{const s=String(v??'');return /[;"\n]/.test(s)?'"'+s.r
  return '﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n')}
 function ics(){const w=WEEKS[cw],z=n=>String(n).padStart(2,'0');const ut=(d,h,m)=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),h+3,m));return t.getUTCFullYear()+z(t.getUTCMonth()+1)+z(t.getUTCDate())+'T'+z(t.getUTCHours())+z(t.getUTCMinutes())+'00Z'};
  const ev=[];for(let i=0;i<7;i++){const d=new Date(weekStart.getTime()+i*DAY);const items=plan(w.pi,i);let morning=i>=5?[7,0]:[5,30];
-  items.forEach(([s,t],j)=>{const night=/\(noite\)/.test(t);let st=night?[19,30]:morning,dur=s==='bike'&&i===5?Math.min(PH[w.pi].bike,240):s==='run'&&i===6?90:s==='str'&&i===0?20:60;if(!night)morning=[st[0]+Math.floor((st[1]+dur)/60),(st[1]+dur)%60];
+  items.forEach(([s,t],j)=>{const night=/\(noite\)/.test(t);let st=night?[19,30]:morning,dur=s==='bike'&&i===5?Math.min(PH[w.pi].bike,240):s==='run'&&i===6?90:s==='str'&&i===4?20:60;if(!night)morning=[st[0]+Math.floor((st[1]+dur)/60),(st[1]+dur)%60];
    const en=[st[0]+Math.floor((st[1]+dur)/60),(st[1]+dur)%60];ev.push(['BEGIN:VEVENT','UID:70-3-'+ymd(d)+'-'+j+'@rumo703','DTSTAMP:'+ut(today,0,0),'DTSTART:'+ut(d,st[0],st[1]),'DTEND:'+ut(d,en[0],en[1]),'SUMMARY:'+SP[s][0]+': '+t.replace(/[,;]/g,m=>'\\'+m),'DESCRIPTION:Plano 70.3 - semana '+(cw+1)+'/45 - '+PH[w.pi].n,'END:VEVENT'].join('\r\n'))})}
  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Rumo ao 70.3//PT','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n')}
 function loadPdf(){return new Promise((ok,no)=>{if(window.jspdf)return ok(window.jspdf);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>ok(window.jspdf);s.onerror=no;document.head.appendChild(s)})}
