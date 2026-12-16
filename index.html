@@ -297,7 +297,7 @@ function render(){
  document.getElementById('wkSum').innerHTML='<span><b>'+hm(tot)+'</b> feitos</span><span>meta '+dec(w.lo)+'–'+dec(w.hi)+' h</span><span>'+inWeek.length+' treinos</span>';
  const names=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
  document.getElementById('days').innerHTML=names.map((n,i)=>{const d=ymd(new Date(weekStart.getTime()+i*DAY));const items=plan(w.pi,i);const done=logs.filter(l=>l.date===d);
-  const ok=items.length&&items.every(([s])=>s==='str'&&i===0||done.some(l=>l.sport===s));
+  const ok=items.length&&items.every(([s])=>s==='str'&&i===4||done.some(l=>l.sport===s));
   return '<div class="day'+(d===ymd(today)?' today':'')+'"><div><b>'+n+'</b><div class="lab">'+fmtD(d)+'</div></div><div class="dot'+(done.length&&ok?' ok':'')+'">'+(done.length&&ok?'✓':'')+'</div><div class="ses">'+items.map(([s,t])=>'<div><span class="s-'+s+'">'+SP[s][0]+'</span> · '+esc(t)+(done.some(l=>l.sport===s)?' <b class="s-run">feito</b>':'')+'</div>').join('')+'</div></div>'}).join('');
  kpis(tot,w);season();swim();longs();hist();risk();mix();heat();spark();
 }
